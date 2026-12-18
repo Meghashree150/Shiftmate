@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShiftMate | Staff scheduling</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark"><svg viewBox="0 0 32 32" fill="none"><path d="M7 20l6-13 4 8 3-5 6 13H9" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>ShiftMate</span></div>
+    <div class="nav-label">WORKSPACE</div>
+    <nav aria-label="Workspace">
+      <button class="nav active" data-view="overview"><span data-icon="grid"></span>Overview</button>
+      <button class="nav" data-view="schedule"><span data-icon="calendar"></span>Schedule</button>
+      <button class="nav" data-view="team"><span data-icon="users"></span>Team</button>
+    </nav>
+    <div class="sidebar-bottom"><span class="workspace-icon">S</span><div><strong>My workspace</strong><small>Scheduling workspace</small></div></div>
+  </aside>
+  <main>
+    <header class="topbar"><div class="crumb">Workspace <span>/</span> <strong id="crumb">Overview</strong></div><div class="top-date"><span data-icon="calendar"></span><span id="today"></span></div></header>
+    <div class="content">
+      <section class="page-heading"><div><div class="eyebrow" id="eyebrow">WORKSPACE OVERVIEW</div><h1 id="heading">Shift overview</h1><p id="subtitle">Your team’s schedule at a glance.</p></div><button class="primary" id="main-action"><span data-icon="plus"></span><span id="action-label">Add shift</span></button></section>
+      <section id="metrics" class="metrics" aria-label="Weekly summary"></section>
+      <section id="calendar-panel" class="panel">
+        <div class="panel-head"><div><div class="section-kicker">PLANNING</div><h2>Weekly schedule</h2></div><div class="week-controls"><button id="prev" class="icon-button" aria-label="Previous week">‹</button><button id="current" class="today-button">Today</button><button id="next" class="icon-button" aria-label="Next week">›</button></div></div>
+        <div class="week-title" id="week-title"></div>
+        <div class="calendar-scroll"><div id="calendar" class="calendar"></div></div>
+        <div class="calendar-foot"><span class="dot"></span> Select a shift to edit it, or a day to add one.</div>
+      </section>
+      <section id="list-panel" class="panel list-panel"><div class="panel-head"><div><div class="section-kicker">SHIFT DETAILS</div><h2 id="list-title">This week’s shifts</h2></div></div><div id="shift-list"></div></section>
+      <section id="team-panel" class="panel" hidden><div class="panel-head"><div><div class="section-kicker">PEOPLE</div><h2>Team members</h2></div></div><div id="team-list"></div></section>
+      <footer>ShiftMate <span>·</span> Local workspace</footer>
+    </div>
+  </main>
+  <dialog id="editor"><form id="edit-form"><div class="dialog-head"><div><div class="section-kicker" id="dialog-kicker">SCHEDULE</div><h2 id="dialog-title">Add shift</h2></div><button type="button" class="icon-button" id="close" aria-label="Close">×</button></div><div id="fields"></div><p id="error" role="alert"></p><div class="dialog-actions"><button type="button" class="danger" id="delete" hidden>Delete</button><div class="spacer"></div><button type="button" class="secondary" id="cancel">Cancel</button><button type="submit" class="primary">Save</button></div></form></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
