@@ -19,6 +19,8 @@ Tests use a temporary database. The app creates or upgrades its database on star
 
 ## Features
 
+- **Welcome screen** asks for a username and role to personalize the browser session. It does not create an account or verify identity.
+
 - **Overview and Schedule** show weekly shifts and allow editing.
 - **Team** lets you enter a name, role and optional hourly rate.
 - **Monthly calendar** shows shifts by month. Select a shift to edit it or + Add to create one.

@@ -6,9 +6,25 @@
   <title>ShiftMate | Staff scheduling</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
-  <script src="/features.js" defer></script>
 </head>
-<body>
+<body class="welcome-open">
+  <section id="welcome-screen" class="welcome-screen" aria-labelledby="welcome-title">
+    <div class="welcome-card">
+      <div class="welcome-brand"><span class="brand-mark"><svg viewBox="0 0 32 32" fill="none"><path d="M7 20l6-13 4 8 3-5 6 13H9" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>ShiftMate</span></div>
+      <div class="eyebrow">STAFF SCHEDULING</div>
+      <h1 id="welcome-title">Welcome to ShiftMate</h1>
+      <p>Enter your profile to open your scheduling workspace.</p>
+      <form id="welcome-form">
+        <label class="field">Username<input id="welcome-name" name="username" maxlength="60" autocomplete="nickname" placeholder="e.g. Meghashree" required></label>
+        <label class="field">Role<select id="welcome-role" name="role" required>
+          <option value="">Choose a role</option>
+          <option>Team lead</option><option>Supervisor</option><option>Employee</option><option>Scheduler</option><option>Other</option>
+        </select></label>
+        <button class="primary welcome-enter" type="submit">Enter workspace</button>
+      </form>
+      <small class="welcome-note">This profile personalizes the current browser session.</small>
+    </div>
+  </section>
   <aside class="sidebar">
     <div class="brand"><span class="brand-mark"><svg viewBox="0 0 32 32" fill="none"><path d="M7 20l6-13 4 8 3-5 6 13H9" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>ShiftMate</span></div>
     <div class="nav-label">WORKSPACE</div>
@@ -22,12 +38,11 @@
       <button class="nav" data-view="reports"><span data-icon="grid"></span>Reports</button>
       <button class="nav" data-view="notifications"><span data-icon="bell"></span>Notifications</button>
     </nav>
-    <div class="sidebar-bottom"><span class="workspace-icon">S</span><div><strong>My workspace</strong><small>Scheduling workspace</small></div></div>
+    <button class="sidebar-bottom profile-switch" id="profile-switch" type="button" title="Change profile"><span class="workspace-icon" id="profile-initial">S</span><span class="profile-details"><strong id="profile-name">My workspace</strong><small id="profile-role">Change profile</small></span></button>
   </aside>
   <main>
     <header class="topbar"><div class="crumb">Workspace <span>/</span> <strong id="crumb">Overview</strong></div><div class="top-date"><span data-icon="calendar"></span><span id="today"></span></div></header>
     <div class="content">
-      <div id="version-banner" class="version-banner" role="alert" hidden>The local Python server is running an older version. Stop it with Ctrl+C, then run <code>py -3 app.py</code> again from the updated ShiftMate folder and refresh this page.</div>
       <section class="page-heading"><div><div class="eyebrow" id="eyebrow">WORKSPACE OVERVIEW</div><h1 id="heading">Shift overview</h1><p id="subtitle">Your team’s schedule at a glance.</p></div><button class="primary" id="main-action"><span data-icon="plus"></span><span id="action-label">Add shift</span></button></section>
       <section id="metrics" class="metrics" aria-label="Weekly summary"></section>
       <section id="calendar-panel" class="panel">

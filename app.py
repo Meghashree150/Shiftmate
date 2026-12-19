@@ -243,13 +243,13 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == '/api/state':
             with connect() as db:
-                return self.respond(200, {'version': 2, 'staff': [dict(r) for r in db.execute('SELECT * FROM staff ORDER BY name')],
+                return self.respond(200, {'version': 3, 'staff': [dict(r) for r in db.execute('SELECT * FROM staff ORDER BY name')],
                     'shifts': [dict(r) for r in db.execute('SELECT * FROM shifts ORDER BY day,start')],
                     'availability': [dict(r) for r in db.execute('SELECT * FROM availability')],
                     'configured': [r['staff_id'] for r in db.execute('SELECT * FROM availability_settings')],
                     'leaves': [dict(r) for r in db.execute('SELECT * FROM leave_requests ORDER BY first_day DESC')],
                     'notifications': [dict(r) for r in db.execute('SELECT * FROM notifications ORDER BY id DESC LIMIT 100')]})
-        files = {'/': 'index.html', '/app.js': 'app.js', '/features.js': 'features.js', '/style.css': 'style.css'}
+        files = {'/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css'}
         if path not in files:
             return self.respond(404, {'error': 'Page not found.'})
         file = STATIC / files[path]
