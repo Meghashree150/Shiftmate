@@ -48,6 +48,37 @@ class SchedulingTests(unittest.TestCase):
             db.execute('DELETE FROM staff WHERE id=1')
             self.assertEqual(db.execute('SELECT COUNT(*) FROM shifts WHERE staff_id=1').fetchone()[0], 0)
 
+    def test_availability_and_leave(self):
+        from datetime import date, timedelta
+        day = date.today() + timedelta(days=14)
+        with app.connect() as db:
+            db.execute("INSERT INTO staff(name,role,color,hourly_rate) VALUES ('Example','Lead','mint',20)")
+            staff_id = db.execute("SELECT last_insert_rowid()").fetchone()[0]
+            app.save_availability(db, {'staff_id': staff_id, 'days': [
+                {'weekday': day.weekday(), 'start': '09:00', 'end': '17:00'}]})
+            shift = {'staff_id': staff_id, 'day': day.isoformat(), 'start': '08:00', 'end': '12:00'}
+            with self.assertRaisesRegex(ValueError, 'availability'):
+                app.validated_shift(db, shift)
+            shift['start'] = '09:00'
+            self.assertEqual(app.validated_shift(db, shift)[0], staff_id)
+            app.create_leave(db, {'staff_id': staff_id, 'first_day': day.isoformat(),
+                                  'last_day': day.isoformat(), 'reason': 'Example'})
+            request_id = db.execute('SELECT id FROM leave_requests WHERE staff_id=?', (staff_id,)).fetchone()[0]
+            app.decide_leave(db, request_id, 'approved')
+            with self.assertRaisesRegex(ValueError, 'approved leave'):
+                app.validated_shift(db, shift)
+            self.assertGreaterEqual(db.execute('SELECT COUNT(*) FROM notifications').fetchone()[0], 3)
+
+    def test_leave_cannot_be_approved_over_shift(self):
+        with app.connect() as db:
+            shift = db.execute('SELECT staff_id,day FROM shifts LIMIT 1').fetchone()
+            app.create_leave(db, {'staff_id': shift['staff_id'], 'first_day': shift['day'],
+                                  'last_day': shift['day']})
+            request_id = db.execute('SELECT id FROM leave_requests LIMIT 1').fetchone()[0]
+            with self.assertRaisesRegex(ValueError, 'Scheduled shifts'):
+                app.decide_leave(db, request_id, 'approved')
+            app.decide_leave(db, request_id, 'declined')
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -6,6 +6,7 @@
   <title>ShiftMate | Staff scheduling</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
+  <script src="/features.js" defer></script>
 </head>
 <body>
   <aside class="sidebar">
@@ -15,6 +16,11 @@
       <button class="nav active" data-view="overview"><span data-icon="grid"></span>Overview</button>
       <button class="nav" data-view="schedule"><span data-icon="calendar"></span>Schedule</button>
       <button class="nav" data-view="team"><span data-icon="users"></span>Team</button>
+      <button class="nav" data-view="month"><span data-icon="calendar"></span>Monthly calendar</button>
+      <button class="nav" data-view="availability"><span data-icon="clock"></span>Availability</button>
+      <button class="nav" data-view="leave"><span data-icon="calendar"></span>Leave requests</button>
+      <button class="nav" data-view="reports"><span data-icon="grid"></span>Reports</button>
+      <button class="nav" data-view="notifications"><span data-icon="bell"></span>Notifications</button>
     </nav>
     <div class="sidebar-bottom"><span class="workspace-icon">S</span><div><strong>My workspace</strong><small>Scheduling workspace</small></div></div>
   </aside>
@@ -31,10 +37,12 @@
       </section>
       <section id="list-panel" class="panel list-panel"><div class="panel-head"><div><div class="section-kicker">SHIFT DETAILS</div><h2 id="list-title">This week’s shifts</h2></div></div><div id="shift-list"></div></section>
       <section id="team-panel" class="panel" hidden><div class="panel-head"><div><div class="section-kicker">PEOPLE</div><h2>Team members</h2></div></div><div id="team-list"></div></section>
+      <section id="feature-panel" class="panel" hidden></section>
       <footer>ShiftMate <span>·</span> Local workspace</footer>
     </div>
   </main>
   <dialog id="editor"><form id="edit-form"><div class="dialog-head"><div><div class="section-kicker" id="dialog-kicker">SCHEDULE</div><h2 id="dialog-title">Add shift</h2></div><button type="button" class="icon-button" id="close" aria-label="Close">×</button></div><div id="fields"></div><p id="error" role="alert"></p><div class="dialog-actions"><button type="button" class="danger" id="delete" hidden>Delete</button><div class="spacer"></div><button type="button" class="secondary" id="cancel">Cancel</button><button type="submit" class="primary">Save</button></div></form></dialog>
+  <dialog id="feature-editor"><form id="feature-form"><div class="dialog-head"><h2 id="feature-title"></h2><button type="button" class="icon-button" id="feature-close" aria-label="Close">×</button></div><div id="feature-fields"></div><p id="feature-error" role="alert"></p><div class="dialog-actions"><div class="spacer"></div><button type="button" class="secondary" id="feature-cancel">Cancel</button><button class="primary" type="submit">Save</button></div></form></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

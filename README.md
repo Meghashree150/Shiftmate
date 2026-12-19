@@ -1,38 +1,44 @@
 # ShiftMate
 
-ShiftMate is a local staff scheduling web application built with Python, SQLite, HTML, CSS, and JavaScript. It includes a weekly calendar, team management, shift editing, and weekly totals.
+ShiftMate is a staff scheduling demonstration built with Python, SQLite, HTML, CSS and JavaScript.
 
-## Run on Windows
+## Run locally
 
-Install Python 3.10 or newer, then open PowerShell in this folder and run
+Install Python 3.10 or newer. Open this folder in VS Code and run
 
     py -3 app.py
 
-Open http://127.0.0.1:8000 in your browser. Press Ctrl+C in the terminal to stop the app. If your Python installation uses the `python` command, run `python app.py` instead.
+Open http://127.0.0.1:8000. Stop the server with Ctrl+C.
+No additional Python packages are required for this server.
 
-No additional Python packages are required.
-
-## Using ShiftMate
-
-- **Overview** shows weekly totals and the current week's shifts.
-- **Schedule** lets you move between weeks, add shifts, and edit existing shifts.
-- **Team** lets you add and edit staff members and their roles.
-- Select a shift card to edit or delete it. Select **+ Add** under a day to schedule that date.
-- Shift times must fall within the same day. A staff member cannot have overlapping shifts.
-- Deleting a team member also deletes their scheduled shifts.
-
-The first launch creates sample staff and shifts for the current week. Data is saved in `shiftmate.db` beside the app and remains after restarting. To start fresh, stop the app and remove that database file. This permanently removes its data.
-
-## Project files
-
-- `app.py` contains the Python server, database setup, and scheduling rules.
-- `static/index.html` contains the page structure.
-- `static/style.css` contains the responsive layout and styling.
-- `static/app.js` contains the calendar and interactive forms.
-- `test_app.py` contains tests for the scheduling rules.
-
-## Run the tests
+Run tests with
 
     py -3 -m unittest -v
 
-The tests use a temporary database. ShiftMate is intended for local, single-user demonstrations. It does not include user accounts or shared online hosting.
+Tests use a temporary database. The app creates or upgrades its database on startup. Existing staff and shifts are retained.
+
+## Features
+
+- **Overview and Schedule** show weekly shifts and allow editing.
+- **Team** lets you enter a name, role and optional hourly rate.
+- **Monthly calendar** shows shifts by month. Select a shift to edit it or + Add to create one.
+- **Availability** stores one recurring time range per weekday for each person. Select No restrictions for unrestricted scheduling. Changes must fit upcoming shifts.
+- **Leave requests** supports pending, approved and declined requests. Approval requires that no shifts overlap the requested dates. Approved leave prevents new shifts on those dates.
+- **Reports** totals scheduled hours and estimated wages by month. Enter hourly rates in Team. Estimates use the currency you enter and exclude taxes and overtime.
+- **Notifications** shows recent shift, availability and leave activity plus shifts starting in the next 24 hours. Activity read status is shared in this local workspace.
+
+## Example with Meghashree
+
+1. Open Team and add or edit Meghashree as a Team lead. Set an illustrative hourly rate such as 20.
+2. Open Availability, select Meghashree and choose working days and times.
+3. Add a shift within those hours using Schedule or Monthly calendar.
+4. Request leave under Leave requests. If a shift overlaps, reassign or remove it before approving.
+5. Open Reports to see the monthly hours and wage estimate. Open Notifications to see the activity.
+
+New databases include Meghashree as a sample team member. Existing databases retain their names and data. The example role and rate are illustrative.
+
+## Hosting
+
+For a hosted demonstration, set the start command to `python app.py`. The server uses the host's PORT variable when provided. Set SHIFTMATE_DB to a file on an attached persistent disk if one is available. Without persistent storage, hosted data may be lost on restart or redeploy.
+
+This is a single-workspace demonstration without user accounts. Use fictional data when hosting publicly. A production deployment needs a production application server and user access controls.

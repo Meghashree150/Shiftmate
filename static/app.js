@@ -4,7 +4,8 @@ const icons = {
   calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/>',
   users:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
-  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  bell:'<path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>'
 };
 const icon = name => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';
 document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = icon(el.dataset.icon));
@@ -27,15 +28,23 @@ async function load(){
   state=await res.json(); render();
 }
 function render(){
+  if(typeof renderFeatures==='function') renderFeatures();
   $('today').textContent=fmt(new Date(),{weekday:'short',month:'short',day:'numeric',year:'numeric'});
   const info={
     overview:['WORKSPACE OVERVIEW','Shift overview','Your team’s schedule at a glance.','Add shift','Overview'],
     schedule:['SHIFT PLANNING','Schedule','Plan and edit your team’s weekly shifts.','Add shift','Schedule'],
-    team:['WORKSPACE PEOPLE','Team','Manage the people on your schedule.','Add member','Team']
+    team:['WORKSPACE PEOPLE','Team','Manage the people on your schedule.','Add member','Team'],
+    month:['SHIFT PLANNING','Monthly calendar','See scheduled shifts across the month.','Add shift','Monthly calendar'],
+    availability:['TEAM PLANNING','Availability','Set recurring weekly working hours.','','Availability'],
+    leave:['TIME OFF','Leave requests','Request and review time off.','Request leave','Leave requests'],
+    reports:['WORKSPACE REPORTS','Hours and wages','Review scheduled hours and estimated wages.','','Reports'],
+    notifications:['WORKSPACE ACTIVITY','Notifications','Recent updates and upcoming shifts.','','Notifications']
   }[view];
   $('eyebrow').textContent=info[0];$('heading').textContent=info[1];$('subtitle').textContent=info[2];$('action-label').textContent=info[3];$('crumb').textContent=info[4];
   document.querySelectorAll('.nav').forEach(b=>{b.classList.toggle('active',b.dataset.view===view);b.setAttribute('aria-current',b.dataset.view===view?'page':'false');});
-  $('metrics').hidden=view!=='overview';$('calendar-panel').hidden=view==='team';$('list-panel').hidden=view!=='overview';$('team-panel').hidden=view!=='team';
+  $('metrics').hidden=view!=='overview';$('calendar-panel').hidden=!['overview','schedule'].includes(view);$('list-panel').hidden=view!=='overview';$('team-panel').hidden=view!=='team';
+  $('main-action').hidden=['availability','reports','notifications'].includes(view);
+  $('feature-panel').hidden=['overview','schedule','team'].includes(view);
   const shifts=weekShifts();
   const metrics=[['Shifts this week',shifts.length,'Scheduled shifts','calendar'],['Team members',state.staff.length,'In your workspace','users'],['Scheduled hours',Number(shifts.reduce((a,s)=>a+hours(s),0).toFixed(1)),'Across this week','clock']];
   $('metrics').innerHTML=metrics.map(([label,value,note,ic])=>'<article class="metric"><div class="metric-top"><span>'+label+'</span><span class="metric-icon">'+icon(ic)+'</span></div><div class="metric-value">'+value+'</div><div class="metric-note">'+note+'</div></article>').join('');
@@ -65,6 +74,7 @@ function openEditor(kind,item=null,day=null){
   $('delete').hidden=!item;$('error').textContent='';
   if(kind==='staff'){
     $('fields').innerHTML=field('Full name','name',item?.name||'','text','maxlength="80"')+field('Role','role',item?.role||'','text','maxlength="60"')+
+      '<label class="field">Hourly rate (optional)<input name="hourly_rate" type="number" min="0" max="100000" step="0.01" value="'+esc(item?.hourly_rate??'')+'"></label>'+
       '<label class="field">Color<select name="color">'+colors.map(c=>'<option value="'+c+'" '+(c===(item?.color||'mint')?'selected':'')+'>'+c[0].toUpperCase()+c.slice(1)+'</option>').join('')+'</select></label>';
   }else{
     if(!state.staff.length){toast('Add a team member first.');view='team';render();return;}
@@ -85,7 +95,7 @@ async function save(method,data){
   $('editor').close();await load();toast(method==='DELETE'?'Deleted successfully.':'Saved successfully.');
 }
 document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.view;render();}));
-$('main-action').onclick=()=>openEditor(view==='team'?'staff':'shifts');
+$('main-action').onclick=()=>view==='leave'?openFeatureEditor('leave'):openEditor(view==='team'?'staff':'shifts');
 $('prev').onclick=()=>{week=addDays(week,-7);render();};
 $('next').onclick=()=>{week=addDays(week,7);render();};
 $('current').onclick=()=>{week=monday(new Date());render();};
