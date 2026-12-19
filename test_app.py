@@ -79,6 +79,20 @@ class SchedulingTests(unittest.TestCase):
                 app.decide_leave(db, request_id, 'approved')
             app.decide_leave(db, request_id, 'declined')
 
+    def test_pending_leave_can_be_edited(self):
+        with app.connect() as db:
+            app.create_leave(db, {'staff_id': 1, 'first_day': '2030-01-01',
+                                  'last_day': '2030-01-02'})
+            request_id = db.execute('SELECT id FROM leave_requests LIMIT 1').fetchone()[0]
+            app.create_leave(db, {'staff_id': 1, 'first_day': '2030-01-02',
+                                  'last_day': '2030-01-03', 'reason': 'Updated'}, request_id)
+            row = db.execute('SELECT * FROM leave_requests WHERE id=?', (request_id,)).fetchone()
+            self.assertEqual(row['reason'], 'Updated')
+            app.decide_leave(db, request_id, 'declined')
+            with self.assertRaisesRegex(ValueError, 'pending'):
+                app.create_leave(db, {'staff_id': 1, 'first_day': '2030-01-04',
+                                      'last_day': '2030-01-05'}, request_id)
+
 
 if __name__ == '__main__':
     unittest.main()

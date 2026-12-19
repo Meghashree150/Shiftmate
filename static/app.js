@@ -17,7 +17,7 @@ function monday(d){return addDays(d,-((d.getDay()+6)%7));}
 function fmt(d,options){return d.toLocaleDateString('en-US',options);}
 function timeLabel(t){const [h,m]=t.split(':').map(Number);return (h%12||12)+':'+String(m).padStart(2,'0')+(h<12?' AM':' PM');}
 function hours(s){const mins=t=>{const [h,m]=t.split(':').map(Number);return h*60+m;};return (mins(s.end)-mins(s.start))/60;}
-let week=monday(new Date()), view='overview', state={staff:[],shifts:[]}, editing=null;
+let week=monday(new Date()), view='overview', state={staff:[],shifts:[],availability:[],configured:[],leaves:[],notifications:[]}, editing=null, backendReady=false;
 const colors=['mint','peach','lavender','blue','rose'];
 const person=id=>state.staff.find(p=>p.id===id);
 const initials=name=>name.trim().split(/\s+/).slice(0,2).map(w=>w[0].toUpperCase()).join('');
@@ -25,7 +25,11 @@ const weekShifts=()=>state.shifts.filter(s=>s.day>=localDay(week)&&s.day<=localD
 async function load(){
   const res=await fetch('/api/state');
   if(!res.ok) throw Error('Could not load workspace.');
-  state=await res.json(); render();
+  const loaded=await res.json();
+  backendReady=loaded.version===2;
+  $('version-banner').hidden=backendReady;
+  state={staff:[],shifts:[],availability:[],configured:[],leaves:[],notifications:[],...loaded};
+  render();
 }
 function render(){
   if(typeof renderFeatures==='function') renderFeatures();

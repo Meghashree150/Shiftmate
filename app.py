@@ -161,7 +161,11 @@ def save_availability(db, data):
     notify(db, f'{name} updated weekly availability.')
 
 
-def create_leave(db, data):
+def create_leave(db, data, request_id=0):
+    if request_id:
+        existing = db.execute('SELECT status FROM leave_requests WHERE id=?', (request_id,)).fetchone()
+        if not existing or existing['status'] != 'pending':
+            raise ValueError('Only pending requests can be edited.')
     staff_id = int(data.get('staff_id', 0))
     name = staff_name(db, staff_id)
     try:
@@ -172,12 +176,16 @@ def create_leave(db, data):
     reason = str(data.get('reason', '')).strip()
     if first > last or len(reason) > 200:
         raise ValueError('Check the date range and reason length.')
-    if db.execute("SELECT 1 FROM leave_requests WHERE staff_id=? AND status IN ('pending','approved') AND first_day<=? AND last_day>=?",
-                  (staff_id,last,first)).fetchone():
+    if db.execute("SELECT 1 FROM leave_requests WHERE staff_id=? AND status IN ('pending','approved') AND first_day<=? AND last_day>=? AND id<>?",
+                  (staff_id,last,first,request_id)).fetchone():
         raise ValueError('A leave request already covers these dates.')
-    db.execute('INSERT INTO leave_requests(staff_id,first_day,last_day,reason) VALUES (?,?,?,?)',
-               (staff_id,first,last,reason))
-    notify(db, f'{name} requested leave from {first} to {last}.')
+    if request_id:
+        db.execute('UPDATE leave_requests SET staff_id=?,first_day=?,last_day=?,reason=? WHERE id=?',
+                   (staff_id,first,last,reason,request_id))
+    else:
+        db.execute('INSERT INTO leave_requests(staff_id,first_day,last_day,reason) VALUES (?,?,?,?)',
+                   (staff_id,first,last,reason))
+    notify(db, f'{name} {"updated" if request_id else "requested"} leave from {first} to {last}.')
 
 
 def decide_leave(db, request_id, status):
@@ -235,7 +243,7 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == '/api/state':
             with connect() as db:
-                return self.respond(200, {'staff': [dict(r) for r in db.execute('SELECT * FROM staff ORDER BY name')],
+                return self.respond(200, {'version': 2, 'staff': [dict(r) for r in db.execute('SELECT * FROM staff ORDER BY name')],
                     'shifts': [dict(r) for r in db.execute('SELECT * FROM shifts ORDER BY day,start')],
                     'availability': [dict(r) for r in db.execute('SELECT * FROM availability')],
                     'configured': [r['staff_id'] for r in db.execute('SELECT * FROM availability_settings')],
@@ -310,6 +318,8 @@ class Handler(BaseHTTPRequestHandler):
                     save_availability(db, data)
                 elif parts == ['api', 'leave']:
                     create_leave(db, data)
+                elif len(parts) == 4 and parts[1] == 'leave' and parts[3] == 'edit':
+                    create_leave(db, data, int(parts[2]))
                 elif len(parts) == 3 and parts[1] == 'leave':
                     decide_leave(db, int(parts[2]), data.get('status'))
                 elif parts == ['api', 'notifications', 'read']:

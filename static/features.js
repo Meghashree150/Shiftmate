@@ -2,7 +2,7 @@ const weekdays=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','S
 const monthStart=d=>new Date(d.getFullYear(),d.getMonth(),1,12);
 const moveMonth=(d,n)=>new Date(d.getFullYear(),d.getMonth()+n,1,12);
 let monthCursor=monthStart(new Date()), reportCursor=monthStart(new Date());
-let selectedStaff=0, featureMode='', featureStaff=0;
+let selectedStaff=0, featureMode='', featureStaff=0, editingLeave=0;
 const monthLabel=d=>fmt(d,{month:'long',year:'numeric'});
 const staffOptions=id=>state.staff.map(p=>'<option value="'+p.id+'" '+(p.id===id?'selected':'')+'>'+esc(p.name)+'</option>').join('');
 const featureHead=(kicker,title,controls='')=>'<div class="panel-head"><div><div class="section-kicker">'+kicker+'</div><h2>'+title+'</h2></div>'+controls+'</div>';
@@ -10,6 +10,10 @@ const monthControls=target=>'<div class="week-controls"><button class="icon-butt
 function renderFeatures(){
   if(['overview','schedule','team'].includes(view))return;
   const panel=$('feature-panel');
+  if(!backendReady){
+    panel.innerHTML='<p class="empty">Restart the Python app from the updated ShiftMate folder to use these features.</p>';
+    return;
+  }
   if(view==='month'){
     const first=monday(monthCursor), last=new Date(monthCursor.getFullYear(),monthCursor.getMonth()+1,0,12);
     const count=Math.ceil((((monthCursor.getDay()+6)%7)+last.getDate())/7)*7;
@@ -38,7 +42,7 @@ function renderFeatures(){
   }else if(view==='leave'){
     panel.innerHTML=featureHead('REQUESTS','Leave history')+
       (state.leaves.length?state.leaves.map(r=>'<div class="list-row"><div class="row-info"><strong>'+esc(person(r.staff_id)?.name||'Unknown')+'</strong><small>'+esc(r.first_day)+' – '+esc(r.last_day)+(r.reason?' · '+esc(r.reason):'')+'</small></div><span class="status '+r.status+'">'+esc(r.status)+'</span>'+
-      (r.status==='pending'?'<button class="row-edit" data-decision="'+r.id+':approved">Approve</button><button class="row-edit" data-decision="'+r.id+':declined">Decline</button>':'')+'</div>').join(''):'<p class="empty">No leave requests yet.</p>');
+      (r.status==='pending'?'<button class="row-edit" data-leave-edit="'+r.id+'">Edit</button><button class="row-edit" data-decision="'+r.id+':approved">Approve</button><button class="row-edit" data-decision="'+r.id+':declined">Decline</button>':'')+'</div>').join(''):'<p class="empty">No leave requests yet.</p>');
   }else if(view==='reports'){
     const prefix=localDay(reportCursor).slice(0,7);
     const shifts=state.shifts.filter(s=>s.day.startsWith(prefix));
@@ -53,8 +57,8 @@ function renderFeatures(){
     panel.innerHTML=featureHead('MONTHLY REPORT',esc(monthLabel(reportCursor)),monthControls('report'))+
       '<div class="feature-body"><div class="report-summary"><div><small>Scheduled hours</small><strong>'+total.toFixed(1)+'</strong></div><div><small>'+(missing?'Known wage estimate':'Estimated wages')+'</small><strong>'+cost.toFixed(2)+'</strong></div></div>'+
       '<p class="feature-note">Amounts use the hourly rates entered in Team. No currency conversion, taxes or overtime rules are applied.'+(missing?' Some rates are missing.':'')+'</p>'+
-      '<div class="report-table"><table><thead><tr><th>Team member</th><th>Hours</th><th>Hourly rate</th><th>Estimate</th></tr></thead><tbody>'+
-      rows.map(r=>'<tr><td>'+esc(r.p.name)+'</td><td>'+r.total.toFixed(1)+'</td><td>'+(r.p.hourly_rate==null?'Not set':Number(r.p.hourly_rate).toFixed(2))+'</td><td>'+(r.cost===null?'—':r.cost.toFixed(2))+'</td></tr>').join('')+'</tbody></table></div></div>';
+      '<div class="report-table"><table><thead><tr><th>Team member</th><th>Hours</th><th>Hourly rate</th><th>Estimate</th><th>Action</th></tr></thead><tbody>'+
+      rows.map(r=>'<tr><td>'+esc(r.p.name)+'</td><td>'+r.total.toFixed(1)+'</td><td>'+(r.p.hourly_rate==null?'Not set':Number(r.p.hourly_rate).toFixed(2))+'</td><td>'+(r.cost===null?'—':r.cost.toFixed(2))+'</td><td><button class="row-edit" data-staff="'+r.p.id+'">Edit rate</button></td></tr>').join('')+'</tbody></table></div></div>';
   }else if(view==='notifications'){
     const now=new Date(), limit=new Date(now.getTime()+86400000);
     const upcoming=state.shifts.filter(s=>{
@@ -73,15 +77,17 @@ async function featurePost(path,data){
   const result=await res.json();
   if(!res.ok)throw Error(result.error||'Could not save changes.');
 }
-function openFeatureEditor(mode){
+function openFeatureEditor(mode, leave=null){
+  if(!backendReady){toast('Restart the updated Python app first.');return;}
   if(!state.staff.length){toast('Add a team member first.');return;}
   featureMode=mode;featureStaff=selectedStaff||state.staff[0].id;
+  editingLeave=leave?.id||0;
   $('feature-error').textContent='';
   if(mode==='leave'){
-    $('feature-title').textContent='Request leave';
-    $('feature-fields').innerHTML='<label class="field">Team member<select name="staff_id">'+staffOptions(featureStaff)+'</select></label>'+
-      field('First day','first_day',localDay(new Date()),'date')+field('Last day','last_day',localDay(new Date()),'date')+
-      '<label class="field">Reason (optional)<input name="reason" maxlength="200"></label>';
+    $('feature-title').textContent=leave?'Edit leave request':'Request leave';
+    $('feature-fields').innerHTML='<label class="field">Team member<select name="staff_id">'+staffOptions(leave?.staff_id||featureStaff)+'</select></label>'+
+      field('First day','first_day',leave?.first_day||localDay(new Date()),'date')+field('Last day','last_day',leave?.last_day||localDay(new Date()),'date')+
+      '<label class="field">Reason (optional)<input name="reason" maxlength="200" value="'+esc(leave?.reason||'')+'"></label>';
   }else{
     $('feature-title').textContent='Edit weekly availability';
     const configured=state.configured.includes(featureStaff);
@@ -102,7 +108,7 @@ $('feature-form').onsubmit=async e=>{
   e.preventDefault();
   const data=Object.fromEntries(new FormData(e.target));
   try{
-    if(featureMode==='leave')await featurePost('leave',data);
+    if(featureMode==='leave')await featurePost(editingLeave?'leave/'+editingLeave+'/edit':'leave',data);
     else{
       const unrestricted=!!data.unrestricted;
       const days=unrestricted?[]:weekdays.flatMap((_,i)=>data['day'+i]?[{weekday:i,start:data['start'+i],end:data['end'+i]}]:[]);
@@ -120,7 +126,7 @@ document.addEventListener('change',e=>{
   }
 });
 document.addEventListener('click',async e=>{
-  const b=e.target.closest('[data-month-nav],[data-feature],[data-decision]');
+  const b=e.target.closest('[data-month-nav],[data-feature],[data-decision],[data-leave-edit]');
   if(!b)return;
   try{
     if(b.dataset.monthNav){
@@ -129,7 +135,8 @@ document.addEventListener('click',async e=>{
       const next=Number(n)===0?monthStart(new Date()):moveMonth(current,Number(n));
       if(target==='calendar')monthCursor=next;else reportCursor=next;
       render();
-    }else if(b.dataset.feature==='availability')openFeatureEditor('availability');
+    }else if(b.dataset.leaveEdit)openFeatureEditor('leave',state.leaves.find(r=>r.id===Number(b.dataset.leaveEdit)));
+    else if(b.dataset.feature==='availability')openFeatureEditor('availability');
     else if(b.dataset.feature==='read'){await featurePost('notifications/read',{});await load();}
     else if(b.dataset.decision){
       const [id,status]=b.dataset.decision.split(':');
